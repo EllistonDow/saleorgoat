@@ -22,9 +22,8 @@ echo "📦 Populating database..."
 docker compose exec api python3 manage.py populatedb
 
 echo "👤 Creating superuser..."
-docker compose exec -e DJANGO_SUPERUSER_EMAIL=web@tschenfeng.com \
--e DJANGO_SUPERUSER_USERNAME=doge \
--e DJANGO_SUPERUSER_PASSWORD=doge.2010 \
-api python3 manage.py createsuperuser --noinput
+# Load environment variables from backend.env
+source backend.env
+docker compose exec -e DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL} -e DJANGO_SUPERUSER_USERNAME=${DJANGO_SUPERUSER_USERNAME} -e DJANGO_SUPERUSER_PASSWORD=${DJANGO_SUPERUSER_PASSWORD} api python3 manage.py createsuperuser --noinput
 
 echo "✅ Setup complete! You can access the admin panel at https://api.saleor.tschenfeng.com/"
