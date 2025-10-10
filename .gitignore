@@ -1,1 +1,31 @@
+# IDE
 .idea
+
+# Environment files with sensitive data
+.env
+*.env.local
+*.env.production
+
+# SSL certificates
+letsencrypt/
+
+# RSA keys
+rsa_private_key.pem
+rsa_public_key.pem
+
+# Docker volumes
+data/
+
+# Backup files
+*.bak
+*.backup
+docker-compose.yml.backup
+run.sh.bak
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp

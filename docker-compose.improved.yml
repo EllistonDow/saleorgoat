@@ -1,0 +1,239 @@
+services:
+  api:
+    image: ghcr.io/saleor/saleor:3.21.22
+    ports:
+      - 8000:8000
+    restart: unless-stopped
+    networks:
+      - npm_network
+    stdin_open: true
+    tty: true
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    volumes:
+      # 启用媒体文件共享
+      - saleor-media:/app/media
+    env_file:
+      - common.env
+      - backend.env
+    environment:
+      - JAEGER_AGENT_HOST=jaeger
+      - CORS_ALLOWED_ORIGINS=http://144.24.28.254:9000,http://localhost:9000,http://localhost:8000,https://dashboard.saleor.tschenfeng.com,https://shop.saleor.tschenfeng.com,https://api.saleor.tschenfeng.com,http://dashboard.saleor.tschenfeng.com,http://shop.saleor.tschenfeng.com,http://api.saleor.tschenfeng.com
+      - DASHBOARD_URL=https://dashboard.saleor.tschenfeng.com/
+      - STOREFRONT_URL=https://shop.saleor.tschenfeng.com/
+      - ALLOWED_HOSTS=localhost,api,127.0.0.1,144.24.28.254,dashboard,api.saleor.tschenfeng.com,dashboard.saleor.tschenfeng.com,shop.saleor.tschenfeng.com,mailpit.saleor.tschenfeng.com,*
+      - ALLOWED_CLIENT_HOSTS=api.saleor.tschenfeng.com,dashboard.saleor.tschenfeng.com,shop.saleor.tschenfeng.com,mailpit.saleor.tschenfeng.com,smtp.saleor.tschenfeng.com
+      - API_URI=https://api.saleor.tschenfeng.com/graphql/
+      - PUBLIC_URL=https://api.saleor.tschenfeng.com/
+      # 使用环境变量而不是硬编码
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_MEDIA_CUSTOM_DOMAIN=${AWS_MEDIA_CUSTOM_DOMAIN}
+      - AWS_MEDIA_BUCKET_NAME=${AWS_MEDIA_BUCKET_NAME}
+      - AWS_S3_ENDPOINT_URL=${AWS_S3_ENDPOINT_URL}
+      - AWS_S3_REGION_NAME=${AWS_S3_REGION_NAME}
+      - MEDIA_URL=${MEDIA_URL}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  dashboard:
+    image: ghcr.io/saleor/saleor-dashboard:3.21.15
+    ports:
+      - 9000:80
+    restart: unless-stopped
+    environment:
+      - API_URL=https://api.saleor.tschenfeng.com/graphql/
+      - PUBLIC_URL=https://dashboard.saleor.tschenfeng.com/
+      - MAILPITURL=https://mailpit.saleor.tschenfeng.com
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+
+  db:
+    image: library/postgres:15-alpine
+    ports:
+      - 5432:5432
+    restart: unless-stopped
+    networks:
+      - npm_network
+    volumes:
+      - saleor-db:/var/lib/postgresql/data
+      - ./replica_user.sql:/docker-entrypoint-initdb.d/replica_user.sql
+    environment:
+      - POSTGRES_USER=doge
+      - POSTGRES_PASSWORD=doge2010
+      - POSTGRES_DB=dogesale
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doge -d dogesale"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.1'
+
+  redis:
+    image: library/redis:7.0-alpine
+    ports:
+      - 6379:6379
+    restart: unless-stopped
+    networks:
+      - npm_network
+    volumes:
+      - saleor-redis:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-doge2010}
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.1'
+
+  worker:
+    image: ghcr.io/saleor/saleor:3.21.22  # 使用相同版本
+    command: celery -A saleor --app=saleor.celeryconf:app worker --loglevel=info -B
+    restart: unless-stopped
+    networks:
+      - npm_network
+    env_file:
+      - common.env
+      - backend.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    volumes:
+      # 启用媒体文件共享
+      - saleor-media:/app/media
+    environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_MEDIA_CUSTOM_DOMAIN=${AWS_MEDIA_CUSTOM_DOMAIN}
+      - AWS_MEDIA_BUCKET_NAME=${AWS_MEDIA_BUCKET_NAME}
+      - AWS_S3_ENDPOINT_URL=${AWS_S3_ENDPOINT_URL}
+      - AWS_S3_REGION_NAME=${AWS_S3_REGION_NAME}
+      - MEDIA_URL=${MEDIA_URL}
+    healthcheck:
+      test: ["CMD", "celery", "-A", "saleor", "inspect", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  jaeger:
+    image: jaegertracing/all-in-one
+    ports:
+      - "5775:5775/udp"
+      - "6831:6831/udp"
+      - "6832:6832/udp"
+      - "5778:5778"
+      - "16686:16686"
+      - "14268:14268"
+      - "9411:9411"
+    restart: unless-stopped
+    networks:
+      - npm_network
+    volumes:
+      - type: tmpfs
+        target: /tmp
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - 1025:1025 # smtp server
+      - 8025:8025 # web ui
+    restart: unless-stopped
+    networks:
+      - npm_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8025/api/v1/info"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.1'
+
+  nginx-proxy-manager:
+    image: 'jc21/nginx-proxy-manager:latest'
+    ports:
+      - '80:80'
+      - '81:81'
+      - '443:443'
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+    networks:
+      - npm_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:81/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+volumes:
+  saleor-db:
+    driver: local
+  saleor-redis:
+    driver: local
+  saleor-media:
+    driver: local
+
+networks:
+  npm_network:
+    driver: bridge
