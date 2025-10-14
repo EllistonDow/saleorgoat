@@ -23,7 +23,7 @@ services:
       - backend.env
     environment:
       - JAEGER_AGENT_HOST=jaeger
-      - CORS_ALLOWED_ORIGINS=http://192.99.45.187:9000,http://localhost:9000,http://localhost:8000,https://dashboard.saleor.tattoogoat.com,https://storefront.saleor.tattoogoat.com,https://api.saleor.tattoogoat.com,http://dashboard.saleor.tattoogoat.com,http://storefront.saleor.tattoogoat.com,http://api.saleor.tattoogoat.com
+      - CORS_ALLOWED_ORIGINS=http://192.99.45.187:9000,http://192.99.45.187:3030,http://localhost:9000,http://localhost:3030,http://localhost:8000,https://dashboard.saleor.tattoogoat.com,https://storefront.saleor.tattoogoat.com,https://api.saleor.tattoogoat.com,http://dashboard.saleor.tattoogoat.com,http://storefront.saleor.tattoogoat.com,http://api.saleor.tattoogoat.com
       - DASHBOARD_URL=https://dashboard.saleor.tattoogoat.com/
       - STOREFRONT_URL=https://storefront.saleor.tattoogoat.com/
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
@@ -64,10 +64,47 @@ services:
     ports:
       - 9000:80
     restart: unless-stopped
+    networks:
+      - npm_network
     environment:
       - API_URL=https://api.saleor.tattoogoat.com/graphql/
       - PUBLIC_URL=https://dashboard.saleor.tattoogoat.com/
       - MAILPITURL=https://mailpit.saleor.tattoogoat.com
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+
+  storefront:
+    build:
+      context: ./storefront
+      dockerfile: Dockerfile
+      args:
+        API_URI: https://api.saleor.tattoogoat.com/graphql/
+        NEXT_PUBLIC_SALEOR_API_URL: https://api.saleor.tattoogoat.com/graphql/
+        NEXT_PUBLIC_STOREFRONT_URL: https://storefront.saleor.tattoogoat.com
+        NEXT_PUBLIC_CHECKOUT_URL: https://storefront.saleor.tattoogoat.com/checkout/
+        NEXT_PUBLIC_DEFAULT_CHANNEL: default-channel
+    container_name: saleor-storefront
+    ports:
+      - 3030:80
+    restart: unless-stopped
+    networks:
+      - npm_network
+    env_file:
+      - storefront.env
+    environment:
+      - NODE_ENV=production
+      - NEXT_EXPORT=true
+    depends_on:
+      api:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/"]
       interval: 30s
