@@ -23,13 +23,13 @@ services:
       - backend.env
     environment:
       - JAEGER_AGENT_HOST=jaeger
-      - CORS_ALLOWED_ORIGINS=http://144.24.28.254:9000,http://localhost:9000,http://localhost:8000,https://dashboard.saleor.tschenfeng.com,https://shop.saleor.tschenfeng.com,https://api.saleor.tschenfeng.com,http://dashboard.saleor.tschenfeng.com,http://shop.saleor.tschenfeng.com,http://api.saleor.tschenfeng.com
-      - DASHBOARD_URL=https://dashboard.saleor.tschenfeng.com/
-      - STOREFRONT_URL=https://shop.saleor.tschenfeng.com/
+      - CORS_ALLOWED_ORIGINS=http://192.99.45.187:9000,http://localhost:9000,http://localhost:8000,https://dashboard.saleor.tattoogoat.com,https://storefront.saleor.tattoogoat.com,https://api.saleor.tattoogoat.com,http://dashboard.saleor.tattoogoat.com,http://storefront.saleor.tattoogoat.com,http://api.saleor.tattoogoat.com
+      - DASHBOARD_URL=https://dashboard.saleor.tattoogoat.com/
+      - STOREFRONT_URL=https://storefront.saleor.tattoogoat.com/
       - ALLOWED_HOSTS=${ALLOWED_HOSTS}
       - ALLOWED_CLIENT_HOSTS=${ALLOWED_CLIENT_HOSTS}
-      - API_URI=https://api.saleor.tschenfeng.com/graphql/
-      - PUBLIC_URL=https://api.saleor.tschenfeng.com/
+      - API_URI=https://api.saleor.tattoogoat.com/graphql/
+      - PUBLIC_URL=https://api.saleor.tattoogoat.com/
       # 使用环境变量而不是硬编码
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
@@ -65,9 +65,9 @@ services:
       - 9000:80
     restart: unless-stopped
     environment:
-      - API_URL=https://api.saleor.tschenfeng.com/graphql/
-      - PUBLIC_URL=https://dashboard.saleor.tschenfeng.com/
-      - MAILPITURL=https://mailpit.saleor.tschenfeng.com
+      - API_URL=https://api.saleor.tattoogoat.com/graphql/
+      - PUBLIC_URL=https://dashboard.saleor.tattoogoat.com/
+      - MAILPITURL=https://mailpit.saleor.tattoogoat.com
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/"]
       interval: 30s

@@ -26,4 +26,4 @@ echo "👤 Creating superuser..."
 source backend.env
 docker compose exec -e DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL} -e DJANGO_SUPERUSER_USERNAME=${DJANGO_SUPERUSER_USERNAME} -e DJANGO_SUPERUSER_PASSWORD=${DJANGO_SUPERUSER_PASSWORD} api python3 manage.py createsuperuser --noinput
 
-echo "✅ Setup complete! You can access the admin panel at https://api.saleor.tschenfeng.com/"
+echo "✅ Setup complete! You can access the admin panel at https://api.saleor.tattoogoat.com/"
