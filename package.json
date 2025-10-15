@@ -1,0 +1,16 @@
+{
+  "name": "saleorgoat",
+  "version": "1.0.1",
+  "description": "SaleorGoat - Custom Saleor deployment",
+  "private": true,
+  "scripts": {
+    "start": "./saleor.sh start",
+    "stop": "./saleor.sh stop",
+    "restart": "./saleor.sh restart",
+    "status": "./saleor.sh status",
+    "logs": "./saleor.sh logs"
+  },
+  "keywords": ["saleor", "ecommerce", "docker"],
+  "author": "SaleorGoat Team",
+  "license": "MIT"
+}
