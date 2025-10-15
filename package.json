@@ -1,6 +1,6 @@
 {
   "name": "saleorgoat",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "SaleorGoat - Custom Saleor deployment",
   "private": true,
   "scripts": {
