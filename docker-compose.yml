@@ -1,6 +1,6 @@
 services:
   api:
-    image: ghcr.io/saleor/saleor:3.21.22
+    image: ghcr.io/saleor/saleor:3.21.23
     ports:
       - 8000:8000
     restart: unless-stopped
@@ -131,7 +131,7 @@ services:
           cpus: '0.1'
 
   worker:
-    image: ghcr.io/saleor/saleor:3.21.22  # 使用相同版本
+    image: ghcr.io/saleor/saleor:3.21.23  # 使用相同版本
     command: celery -A saleor --app=saleor.celeryconf:app worker --loglevel=info -B
     restart: unless-stopped
     networks:
@@ -246,4 +246,5 @@ volumes:
 
 networks:
   npm_network:
-    driver: bridge
+    external: true
+    name: saleorgoat_network
